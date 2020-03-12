@@ -2,9 +2,16 @@
 
 * API 上的资源建议都采用 uuid 做为唯一标识
 * 对于超长（1K）的 GET URL，可以采用 POST 来代替
-* 版本，使用 URL 形式 {http_method} /{version}/{resources}..., 如 GET /v0.3/products/01234567-89ab-cdef-0123-456789abcdef
+* 版本，使用 URL 形式 {http_method} /{version}/{resources}...，如 GET /v0.3/products/01234567-89ab-cdef-0123-456789abcdef
 * 非标准 HTTP Verb，采用 POST /{resources}/{resource_id}/actions/{action} 的方式
-* CRUDL(create/retrieve/update/delete/list) 中 L 的方案参考 OData，接口返回的是数组数据，必须返回以下结构，即使用一个具备有 items 属性的对象进行包裹
+* CRUDL（create/retrieve/update/delete/list）中 L 的方案参考 OData，接口返回的是数组数据，必须返回以下结构，即使用一个具备有 items 属性的对象进行包裹
+
+<syntaxhighlight lang="JavaScript>
+{
+  "items": [],
+  "count": 20
+}
+</syntaxhighlight>
 
 = Resource URL =
 
