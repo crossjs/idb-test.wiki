@@ -1,0 +1,50 @@
+== RESTAPI指南 ==
+* [http://www.ruanyifeng.com/blog/2011/09/restful.html 理解RESTful架构]
+* [http://www.ruanyifeng.com/blog/2014/05/restful_api.html RESTful API设计指南]
+
+== 接口设计规范 ==
+=== REST ===
+* API 上的资源建议都采用 uuid 做为唯一标识
+* 对于超长（1k）的 GET URL，可以采用 POST 来代替
+* 版本，使用 URL 形式 {http_method} /{version}/{resources}..., 如 GET /v0.3/databases/01234567-89ab-cdef-0123-456789abcdef
+* 非标准 HTTP Verb，采用 POST /{resources}/{resource_id}/actions/{action} 的方式
+* CRUDL(create/retrieve/update/delete/list) 中 L 的方案参考 OData，接口返回的是数组数据，必须返回以下结构，即使用一个具备有 items 属性的对象进行包裹
+
+=== Resource URL ===
+* Resource URL（最后一个单词为单数小写，表示用途归类）
+* 仅用来表示资源的路径（不应包括业务参数），及一些特殊的actions
+* 以复数（名词）进行命名，不管返回单个或多个资源
+* 使用小写、数字及下划线（下划线用来区分多个单词，为了与 json 对象及属性的命名方案保存一致不使用连字符“-”）
+* 资源的路径从根到子依次如下 /{resources}/{resource_id}/{sub_resources}/{sub_resource_id}/{sub_resource_property} 如 GET /databases/{id}/name
+* 当resource的仅仅用于归类用途时，而不是具体的资源或层级关系，应该使用小写和单数。如 /user/
+
+=== DTO ===
+* 资源都建议使用 uuid作为唯一的标识，使用8-4-4-4-12的格式小写uuid，命名为 id
+* JSON 中的 json-name 采用小写、数字及下划线进行命名，如 access_token
+* 日期，建议采用 ISO-8601 的规范，如(1994-11-05T13:15:30Z) ，在一些场合下也可以采用 Unix time
+
+=== VERBS(CRUDL) ===
+==== POST(C) ====
+* 创建资源；执行资源的actions；超长的 GET请求
+==== GET(R) ====
+* 获取或查询资源
+==== PUT/PATCH(U) ====
+* 更新资源（可以使用 PATCH 来标识局部更新,如果不支持，可以使用 X-HTTP-Method-Override: PATCH），PUT 与 PATCH 区别参考 PUT/PATCH
+==== DELETE(D) ====
+* 删除资源
+
+=== 状态码HTTP_STATUS_CODE ===
+# 属于临时响应请求，通常表示请求已被接受，但还需要继续处理   // 1xx Informational
+# 属于成功的请求  // 2xx Success
+# 属于转向或通知请求  // 3xx Redirection
+# 属于客户端请求有误  // --- 4xx Client Error ---
+# 属于服务器错误  // --- 5xx Server Error ---
+
+=== 认证与授权 ===
+* 待续
+
+=== 查询(L)方案 ===
+* [[RESTAPI规范-List | <strong>RESTAPI规范-List</strong>]]
+
+=== 接口文档规范 ===
+
