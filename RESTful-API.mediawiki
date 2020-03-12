@@ -6,7 +6,7 @@
 * 非标准 HTTP Verb，采用 POST /{resources}/{resource_id}/actions/{action} 的方式
 * CRUDL（create/retrieve/update/delete/list）中 L 的方案参考 OData，接口返回的是数组数据，必须返回以下结构，即使用一个具备有 items 属性的对象进行包裹
 
-<syntaxhighlight lang="JavaScript>
+<syntaxhighlight lang="JavaScript">
 {
   "items": [],
   "count": 20
@@ -123,7 +123,7 @@
 
 === 仅返回数据 ===
 
-<syntaxhighlight lang="JavaScript>
+<syntaxhighlight lang="JavaScript">
 {
   "items": []
 }
@@ -133,7 +133,7 @@
 
 * 请求参数 $count=true
 
-<syntaxhighlight lang="JavaScript>
+<syntaxhighlight lang="JavaScript">
 {
   "items": [],
   "count": 20
@@ -144,7 +144,7 @@
 
 * 接口功能为计数接口，否则不提供选项
 
-<syntaxhighlight lang="JavaScript>
+<syntaxhighlight lang="JavaScript">
 {
   "count": 20
 }
