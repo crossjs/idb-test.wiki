@@ -163,6 +163,7 @@
 = 错误对象 =
 
 * 当接口出现<strong>非 2xx 的 HTTP（2xx时候，不能返回错误类型）</strong>响应时，采用返回统一 HTTP 响应信息
+
 <syntaxhighlight lang="JavaScript">
 HTTP/1.1 400 BAD REQUEST
 Content-Type: application/json
