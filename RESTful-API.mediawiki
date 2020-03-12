@@ -1,3 +1,9 @@
+= 设计思想 =
+
+* 一致：严格遵循规范，避免概念冲突
+* 明确：接口一目了然，使用者通过查看地址、方法即可大致理解接口意图，并可以猜测到接口结构
+* 简洁：能省则省，学会偷懒
+
 = REST =
 
 * API 上的资源建议都采用 uuid 做为唯一标识
@@ -19,14 +25,16 @@
 * 仅用来表示资源的路径（不应包括业务参数），及一些特殊的actions
 * 以复数（名词）进行命名，不管返回单个或多个资源
 * 使用小写、数字及下划线（下划线用来区分多个单词，为了与 JSON 对象及属性的命名方案保存一致不使用连字符“-”）
-* 资源的路径从根到子依次如下 /{resources}/{resource_id}/{sub_resources}/{sub_resource_id}/{sub_resource_property} 如 GET /databases/{id}/name
+* 资源的路径从根到子依次如下
+  /{resources}/{resource_id}/{sub_resources}/{sub_resource_id}/{sub_resource_property}
+  如 GET /projects/{projectId}/apps/{appId}
 * 当 resource 的仅仅用于归类用途时，而不是具体的资源或层级关系，应该使用小写和单数。如 /user/
 
 = DTO =
 
 * 资源都建议使用 uuid 作为唯一的标识，使用 8-4-4-4-12 的格式小写 uuid，命名为 id
-* JSON 中的 json-name 采用小写、数字及下划线进行命名，如 access_token
-* 日期，建议采用 ISO-8601 的规范，如（1994-11-05T13:15:30Z） ，在一些场合下也可以采用 Unix time
+* JSON 中的 key 采用小驼峰风格命名，如 accessToken
+* 日期，建议采用 ISO-8601 的规范，如（1994-11-05T13:15:30Z），在一些场合下也可以采用 Unix time
 
 = VERBS(CRUDL) =
 
@@ -36,26 +44,62 @@
 * 执行资源的 actions
 * 超长的 GET 请求
 
+POST /projects
+POST /projects/{projectId}/apps/{appId}/actions/release
+POST /projects/{projectId}/apps/{appId}/query
+
 == GET(R) ==
 
 * 获取资源
 * 查询资源（列表、分页）
 
+GET /projects
+GET /projects/{id}
+
 == PUT/PATCH(U) ==
 
-* 更新资源（可以使用 PATCH 来标识局部更新，如果不支持，可以使用 X-HTTP-Method-Override: PATCH），PUT 与 PATCH 区别参考 PUT/PATCH
+* 更新资源（PATCH 局部更新、PUT 全量更新）
+
+PUT /projects/{id}
+PATCH /projects/{id}
 
 == DELETE(D) ==
 
 * 删除资源
 
-= 状态码 HTTP_STATUS_CODE =
+DELETE /projects/{id}
+DELETE /projects/{id1},{id2},{id3}...
+
+= 返回结果 =
+
+== 状态码 HTTP_STATUS_CODE ==
 
 # 属于临时响应请求，通常表示请求已被接受，但还需要继续处理   // 1xx Informational
 # 属于成功的请求  // 2xx Success
+# 200 OK - [GET]：服务器成功返回用户请求的数据，该操作是幂等的（Idempotent）。
+# 201 CREATED - [POST/PUT/PATCH]：用户新建或修改数据成功。
+# 202 Accepted - [*]：表示一个请求已经进入后台排队（异步任务）
+# 204 NO CONTENT - [DELETE]：用户删除数据成功。
 # 属于转向或通知请求  // 3xx Redirection
 # 属于客户端请求有误  // --- 4xx Client Error ---
+# 400 INVALID REQUEST - [POST/PUT/PATCH]：用户发出的请求有错误，服务器没有进行新建或修改数据的操作，该操作是幂等的。
+# 401 Unauthorized - [*]：表示用户没有权限（令牌、用户名、密码错误）。
+# 403 Forbidden - [*] 表示用户得到授权（与401错误相对），但是访问是被禁止的。
+# 404 NOT FOUND - [*]：用户发出的请求针对的是不存在的记录，服务器没有进行操作，该操作是幂等的。
+# 406 Not Acceptable - [GET]：用户请求的格式不可得（比如用户请求JSON格式，但是只有XML格式）。
+# 410 Gone -[GET]：用户请求的资源被永久删除，且不会再得到的。
+# 422 Unprocesable entity - [POST/PUT/PATCH] 当创建一个对象时，发生一个验证错误。
 # 属于服务器错误  // --- 5xx Server Error ---
+# 500 INTERNAL SERVER ERROR - [*]：服务器发生错误，用户将无法判断发出的请求是否成功。
+
+== 响应结果 HTTP_RESPONSE ==
+
+GET /projects：返回资源对象的列表（数组）
+GET /projects/{id}：返回单个资源对象
+POST /projects：返回新生成的资源对象
+PUT /projects/{id}：返回完整的资源对象
+PATCH /projects/{id}：返回完整的资源对象
+DELETE /projects/{id}：返回一个空文档
 
 = 认证与授权 =
 
@@ -63,17 +107,21 @@
 
 = 查询(L)方案 =
 
-
-= URI 的结构 =
+== URI 的结构 ==
 
 * 为了区分与业务的参数进行区分，所有的 query options 使用 $ 开头
 
 = query options =
 
+?$limit=10：指定返回记录的数量
+?$offset=10：指定返回记录的开始位置。
+?$orderby=name asc：指定返回结果按照哪个属性排序，以及排序顺序。
+?reviewStatus=ok：指定筛选条件
+
 == $filter ==
 
 * $filter 相当于 SQL 中的 where，语法为 filter={field} {operate} {value}，如 name eq 'myname'
-* 运算符优先级，较高位置的运算符 "与其他运算符相比，将更紧密地绑定到其操作数"。例如，and 的优先级高于 or，比较运算符的优先级高于其中任何一个运算符
+* 运算符优先级，较高位置的运算符“与其他运算符相比，将更紧密地绑定到其操作数”。例如，and 的优先级高于 or，比较运算符的优先级高于其中任何一个运算符
 {|
 |-
 | 组
