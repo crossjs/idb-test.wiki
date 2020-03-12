@@ -4,12 +4,61 @@
 * 明确：接口一目了然，使用者通过查看地址、方法即可大致理解接口意图，并可以猜测到数据结构
 * 简洁：能省则省，能够用推断、计算得出的数据，云端不应提供
 
-= REST =
+= 基本概念 =
 
-* API 上的资源建议都采用 uuid 做为唯一标识
-* 对于超长（1K）的 GET URL，可以采用 POST 来代替
-* 版本，使用 URL 形式 {http_method} /{version}/{resources}...，如 GET /v0.3/products/01234567-89ab-cdef-0123-456789abcdef
+== Endpoint ==
+
+路径又称"终点"（endpoint），表示API的具体网址。
+在RESTful架构中，每个网址代表一种资源（resource），所以网址中不能有动词，只能有名词，而且所用的名词往往与数据库的表格名对应。一般来说，数据库中的表都是同种记录的"集合"（collection），所以 API 中的名词应该使用复数。
+举例来说，有一个 API 提供动物园（zoo）的信息，还包括各种动物和雇员的信息，则它的路径应该设计成下面这样。
+
+https://api.example.com/v1/zoos
+https://api.example.com/v1/animals
+https://api.example.com/v1/employees
+https://api.example.com/v1/zoos/{zooId}/animals
+https://api.example.com/v1/zoos/{zooId}/employees
+
+== UUID ==
+
+* API 上的资源建议都采用 UUID 做为唯一标识，命名为 id
+
+== HTTP Verb ==
+
+对于资源的具体操作类型，由HTTP动词表示。
+
+常用的HTTP动词有下面五个（括号里是对应的SQL命令）。
+
+GET（SELECT）：从服务器取出资源（一项或多项）。
+POST（CREATE）：在服务器新建一个资源。
+PUT（UPDATE）：在服务器更新资源（客户端提供改变后的完整资源）。
+PATCH（UPDATE）：在服务器更新资源（客户端提供改变的属性）。
+DELETE（DELETE）：从服务器删除资源。
+还有两个不常用的HTTP动词。
+
+HEAD：获取资源的元数据。
+OPTIONS：获取信息，关于资源的哪些属性是客户端可以改变的。
+下面是一些例子。
+
+GET /zoos：列出所有动物园
+POST /zoos：新建一个动物园
+GET /zoos/{id}：获取某个指定动物园的信息
+PUT /zoos/{id}：更新某个指定动物园的信息（提供该动物园的全部信息）
+PATCH /zoos/{id}：更新某个指定动物园的信息（提供该动物园的部分信息）
+DELETE /zoos/{id}：删除某个动物园
+GET /zoos/{id}/animals：列出某个指定动物园的所有动物
+DELETE /zoos/{id}/animals/{id}：删除某个指定动物园的指定动物
+
+== HTTP Status Code ==
+
+# 属于临时响应请求，通常表示请求已被接受，但还需要继续处理   // 1xx Informational
+# 属于成功的请求  // 2xx Success
+# 属于转向或通知请求  // 3xx Redirection
+# 属于客户端请求有误  // --- 4xx Client Error ---
+# 属于服务器错误  // --- 5xx Server Error ---
+
 * 非标准 HTTP Verb，采用 POST /{resources}/{resource_id}/actions/{action} 的方式
+
+* 使用 URL 形式 {HTTP_METHOD} /{version}/{resources}...，如 GET /v0.3/products/01234567-89ab-cdef-0123-456789abcdef
 * CRUDL（create/retrieve/update/delete/list）中 L 的方案参考 OData，接口返回的是数组数据，必须返回以下结构，即使用一个具备有 items 属性的对象进行包裹
 
 <syntaxhighlight lang="JavaScript">
@@ -26,26 +75,20 @@
 * 以复数（名词）进行命名，不管返回单个或多个资源
 * 使用小写、数字及下划线（下划线用来区分多个单词，为了与 JSON 对象及属性的命名方案保存一致不使用连字符“-”）
 * 资源的路径从根到子依次如下
-  /{resources}/{resource_id}/{sub_resources}/{sub_resource_id}/{sub_resource_property}
+  /{resources}/{resource_id}/{sub_resources}/{sub_resource_id}
   如 GET /projects/{projectId}/apps/{appId}
 * 当 resource 的仅仅用于归类用途时，而不是具体的资源或层级关系，应该使用小写和单数。如 /user/
-
-= DTO =
-
-* 资源都建议使用 uuid 作为唯一的标识，使用 8-4-4-4-12 的格式小写 uuid，命名为 id
-* JSON 中的 key 采用小驼峰风格命名，如 accessToken
-* 日期，建议采用 ISO-8601 的规范，如（1994-11-05T13:15:30Z），在一些场合下也可以采用 Unix time
 
 = VERBS(CRUDL) =
 
 == POST(C) ==
 
 * 创建资源
-* 执行资源的 actions
-* 超长的 GET 请求
+* 执行资源的 actions（难以使用 资源 + Verb 定义的）
+* 超长的 GET 请求（浏览器有请求地址最大长度限制）
 
 POST /projects
-POST /projects/{projectId}/apps/{appId}/actions/release
+POST /projects/{projectId}/apps/{appId}/actions/syncTranslations
 POST /projects/{projectId}/apps/{appId}/query
 
 == GET(R) ==
@@ -74,14 +117,10 @@ DELETE /projects/{id1},{id2},{id3}...
 
 == 状态码 HTTP_STATUS_CODE ==
 
-# 属于临时响应请求，通常表示请求已被接受，但还需要继续处理   // 1xx Informational
-# 属于成功的请求  // 2xx Success
 # 200 OK - [GET]：服务器成功返回用户请求的数据，该操作是幂等的（Idempotent）。
 # 201 CREATED - [POST/PUT/PATCH]：用户新建或修改数据成功。
 # 202 Accepted - [*]：表示一个请求已经进入后台排队（异步任务）
 # 204 NO CONTENT - [DELETE]：用户删除数据成功。
-# 属于转向或通知请求  // 3xx Redirection
-# 属于客户端请求有误  // --- 4xx Client Error ---
 # 400 INVALID REQUEST - [POST/PUT/PATCH]：用户发出的请求有错误，服务器没有进行新建或修改数据的操作，该操作是幂等的。
 # 401 Unauthorized - [*]：表示用户没有权限（令牌、用户名、密码错误）。
 # 403 Forbidden - [*] 表示用户得到授权（与401错误相对），但是访问是被禁止的。
@@ -89,10 +128,14 @@ DELETE /projects/{id1},{id2},{id3}...
 # 406 Not Acceptable - [GET]：用户请求的格式不可得（比如用户请求JSON格式，但是只有XML格式）。
 # 410 Gone -[GET]：用户请求的资源被永久删除，且不会再得到的。
 # 422 Unprocesable entity - [POST/PUT/PATCH] 当创建一个对象时，发生一个验证错误。
-# 属于服务器错误  // --- 5xx Server Error ---
 # 500 INTERNAL SERVER ERROR - [*]：服务器发生错误，用户将无法判断发出的请求是否成功。
 
 == 响应结果 HTTP_RESPONSE ==
+
+=== 数据格式 ===
+
+* JSON 中的 key 采用小驼峰风格命名，如 accessToken
+* 日期，建议采用 ISO-8601 的规范，如（1994-11-05T13:15:30Z），在一些场合下也可以采用 Unix time
 
 GET /projects：返回资源对象的列表（数组）
 GET /projects/{id}：返回单个资源对象
@@ -234,25 +277,26 @@ Content-Type: application/json
 
 * 错误规范使用三层信息：http status code、code、message
 
-= 错误对象说明 =
+== 错误对象说明 ==
 
 * 错误对象字段说明
 ** http status code：符合 HTTP 协议的响应状态码
 ** code：用来表示某类的错误，如缺少参数、类型不匹配等等，用来对 http status code 进行扩展，开发人员可以据此进行错误的细节处理
 ** message：为错误的摘要信息，并且应该包含对用户处理该错误有指导意义的信息
-** request_id：错误的 uuid，用于帮助技术人员在日志系统中获得错误的详细
+** request_id：错误的 UUID，用于帮助技术人员在日志系统中获得错误的详细
 ** host_id：为发生错误的服务器
 ** server_time：为发生错误时的服务器时间
 
 * code 命名规范
 ** 采用大写字母单词命名，单词与单词之间用下划线（_）加以分割
-** 采用 {biz_name}/{error_code} 的命名结构， 其中 {biz_name} 为业务名称的缩写（可选），如 IM 等。UC/SERVICE_NOT_AVAILABLE
+** 采用 {BIZ_NAME}/{ERROR_CODE} 的命名结构，其中 {BIZ_NAME} 为业务名称的缩写（可选），如 IM 等。
+** 大写字母单词命名，单词与单词之间用下划线（_）加以分割，如 UC/SERVICE_NOT_AVAILABLE。
 
 * code 定义与使用规则
 ** code 应以错误类别来定义，而非具体的某错误
 ** code 要能准确标识错误，因为业务需要依赖此进行二次开发
 ** 使用系统已经定义好的错误 code，见 #系统错误 code
-** 当错误发生在某个系统上，应该加上 {biz_name}/ 前缀，如 APP、USER 等等，见 [[#BIZ_NAME|BIZ_NAME]]
+** 当错误发生在某个系统上，应该加上 {BIZ_NAME}/ 前缀，如 APP、USER 等等，见 [[#BIZ_NAME|BIZ_NAME]]
 
 = BIZ_NAME =
 
@@ -265,6 +309,10 @@ Content-Type: application/json
 | USER
 | 用户服务
 | 用户账号、用户信息等
+|-
+| PROJECT
+| 项目服务
+| 略
 |-
 | APP
 | 应用服务
